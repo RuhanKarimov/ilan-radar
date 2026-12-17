@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>İlan Radar</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">İlan Radar</div>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-view="job" role="tab">İş <span class="count" id="c-job"></span></button>
+    <button class="tab" data-view="internship" role="tab">Staj <span class="count" id="c-internship"></span></button>
+    <button class="tab" data-view="scholarship" role="tab">Burs <span class="count" id="c-scholarship"></span></button>
+    <button class="tab" data-view="settings" role="tab">Ayarlar</button>
+  </nav>
+  <div class="status">
+    <span id="llm-dot" class="dot" title="Qwen durumu"></span>
+    <span id="scan-msg" class="scan-msg"></span>
+    <button id="scan-btn" class="btn primary">Şimdi Tara</button>
+  </div>
+</header>
+
+<main id="list-view" class="layout">
+  <section class="list-pane">
+    <div class="filters">
+      <input id="f-q" type="search" placeholder="Ara: başlık, şirket, açıklama…">
+      <select id="f-source"><option value="">Tüm kaynaklar</option></select>
+      <select id="f-tag"><option value="">Tüm etiketler</option></select>
+      <select id="f-sort">
+        <option value="score">Uygunluk puanı</option>
+        <option value="date">İlan tarihi</option>
+        <option value="new">Yeni eklenen</option>
+      </select>
+      <select id="f-show">
+        <option value="active">Aktif</option>
+        <option value="applied">Başvurduklarım</option>
+        <option value="hidden">Gizlediklerim</option>
+        <option value="excluded">Elenenler</option>
+      </select>
+      <label class="minscore">Min puan <input id="f-min" type="number" min="0" max="100" step="5" value="0"></label>
+    </div>
+    <div id="list-info" class="list-info"></div>
+    <ul id="list" class="cards"></ul>
+    <nav id="pager" class="pager" aria-label="Sayfalama"></nav>
+  </section>
+
+  <section id="detail" class="detail-pane empty">
+    <div class="placeholder">Detayını görmek için soldan bir ilan seç.</div>
+  </section>
+</main>
+
+<main id="settings-view" class="settings hidden"></main>
+
+<template id="tpl-detail">
+  <div class="detail">
+    <button class="btn ghost close-detail" aria-label="Kapat">✕</button>
+    <div class="d-head">
+      <div>
+        <h1 class="d-title"></h1>
+        <div class="d-sub"></div>
+        <div class="d-tags tags"></div>
+      </div>
+      <div class="score-big"><span class="d-score"></span><small>/100</small></div>
+    </div>
+    <div class="d-actions">
+      <a class="btn primary d-link" target="_blank" rel="noopener noreferrer">İlana Git ↗</a>
+      <button class="btn d-applied">Başvurdum</button>
+      <button class="btn d-hide">Gizle</button>
+      <button class="btn d-rescore">Qwen ile puanla</button>
+    </div>
+
+    <div class="card-block d-eval hidden">
+      <h2>Qwen değerlendirmesi</h2>
+      <div class="d-eval-meta"></div>
+      <h3>Neden uygun / değil</h3>
+      <ul class="d-reasons"></ul>
+      <h3>Karşılamadığın şartlar</h3>
+      <ul class="d-missing"></ul>
+    </div>
+    <div class="card-block d-excluded hidden"></div>
+
+    <div class="card-block cv-block">
+      <h2>Bu ilana özel CV</h2>
+      <div class="cv-controls">
+        <label>Dil
+          <select class="cv-lang">
+            <option value="">Otomatik</option>
+            <option value="en">İngilizce</option>
+            <option value="tr">Türkçe</option>
+          </select>
+        </label>
+        <button class="btn primary cv-make">CV Hazırla</button>
+        <span class="cv-busy hidden">Qwen CV'yi hazırlıyor…</span>
+      </div>
+      <div class="cv-result hidden">
+        <div class="cv-ats"></div>
+        <ul class="cv-tips"></ul>
+        <div class="cv-kw"></div>
+        <div class="cv-downloads">
+          <a class="btn cv-pdf">PDF indir</a>
+          <a class="btn cv-docx">DOCX indir</a>
+        </div>
+        <details>
+          <summary>ATS'nin göreceği metin (önizleme)</summary>
+          <pre class="cv-preview"></pre>
+        </details>
+      </div>
+    </div>
+
+    <div class="card-block">
+      <h2>İlan açıklaması</h2>
+      <div class="d-desc"></div>
+    </div>
+  </div>
+</template>
+
+<script src="app.js"></script>
+</body>
+</html>

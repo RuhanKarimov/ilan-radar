@@ -1,0 +1,251 @@
+{
+ "_note": "Example profile. Copy to data/profile.json and replace with facts from YOUR CV. The CV builder only uses pieces from this file; it never writes new claims. / Örnek profil: data/profile.json olarak kopyala ve kendi CV'ndeki bilgilerle doldur.",
+ "contact": {
+  "name": "Jane Doe",
+  "location": {
+   "en": "Bursa, Türkiye",
+   "tr": "Bursa, Türkiye"
+  },
+  "phone": "+90 500 000 00 00",
+  "email": "jane.doe@example.com",
+  "linkedin": "linkedin.com/in/janedoe",
+  "github": "github.com/janedoe",
+  "nationality": {
+   "en": "Example",
+   "tr": "Örnek"
+  }
+ },
+ "headlines": {
+  "java": {
+   "en": "Software Engineer (java)",
+   "tr": "Yazılım Mühendisi (java)"
+  },
+  "ml": {
+   "en": "Software Engineer (ml)",
+   "tr": "Yazılım Mühendisi (ml)"
+  },
+  "embedded": {
+   "en": "Software Engineer (embedded)",
+   "tr": "Yazılım Mühendisi (embedded)"
+  },
+  "academic": {
+   "en": "Software Engineer (academic)",
+   "tr": "Yazılım Mühendisi (academic)"
+  }
+ },
+ "summaries": {
+  "ml": {
+   "en": "One or two sentences about you for ml roles, copied from your CV.",
+   "tr": "ml pozisyonları için CV'ndeki bir-iki cümlelik özet."
+  },
+  "embedded": {
+   "en": "One or two sentences about you for embedded roles, copied from your CV.",
+   "tr": "embedded pozisyonları için CV'ndeki bir-iki cümlelik özet."
+  },
+  "java": {
+   "en": "One or two sentences about you for java roles, copied from your CV.",
+   "tr": "java pozisyonları için CV'ndeki bir-iki cümlelik özet."
+  },
+  "academic": {
+   "en": "One or two sentences about you for academic roles, copied from your CV.",
+   "tr": "academic pozisyonları için CV'ndeki bir-iki cümlelik özet."
+  }
+ },
+ "skill_groups": {
+  "programming": {
+   "en": "Programming",
+   "tr": "Programlama"
+  },
+  "backend": {
+   "en": "Backend",
+   "tr": "Backend"
+  },
+  "ml": {
+   "en": "Machine Learning",
+   "tr": "Makine Öğrenmesi"
+  },
+  "research": {
+   "en": "Research and Implementation",
+   "tr": "Araştırma ve Uygulama"
+  },
+  "embedded": {
+   "en": "Embedded",
+   "tr": "Gömülü Sistemler"
+  },
+  "wireless": {
+   "en": "Wireless",
+   "tr": "Kablosuz"
+  },
+  "tools": {
+   "en": "Testing and Tools",
+   "tr": "Test ve Araçlar"
+  },
+  "engineering": {
+   "en": "Engineering",
+   "tr": "Mühendislik"
+  }
+ },
+ "skills": [
+  {
+   "name": "Python",
+   "group": "programming",
+   "tracks": [
+    "ml",
+    "embedded",
+    "general"
+   ],
+   "aliases": []
+  },
+  {
+   "name": "Java",
+   "group": "programming",
+   "tracks": [
+    "java",
+    "general"
+   ],
+   "aliases": []
+  },
+  {
+   "name": "Spring Boot",
+   "group": "backend",
+   "tracks": [
+    "java"
+   ],
+   "aliases": [
+    "Spring"
+   ]
+  },
+  {
+   "name": "PyTorch",
+   "group": "ml",
+   "tracks": [
+    "ml"
+   ],
+   "aliases": []
+  },
+  {
+   "name": "Git",
+   "group": "tools",
+   "tracks": [
+    "java",
+    "ml",
+    "embedded",
+    "general"
+   ],
+   "aliases": []
+  },
+  {
+   "name": "C",
+   "group": "programming",
+   "tracks": [
+    "embedded"
+   ],
+   "aliases": []
+  }
+ ],
+ "experience": [
+  {
+   "id": "job1",
+   "title": {
+    "en": "Research Assistant",
+    "tr": "Araştırma Asistanı"
+   },
+   "org": "Example University",
+   "org_tr": "Örnek Üniversitesi",
+   "location": {
+    "en": "Bursa, Türkiye",
+    "tr": "Bursa, Türkiye"
+   },
+   "start": "2025-09",
+   "end": null,
+   "bullets": [
+    {
+     "id": "j1",
+     "tracks": [
+      "ml",
+      "academic",
+      "general"
+     ],
+     "en": "A real bullet from your CV.",
+     "tr": "CV'ndeki gerçek bir madde."
+    },
+    {
+     "id": "j2",
+     "tracks": [
+      "java"
+     ],
+     "en": "Another real bullet, tagged with the tracks it fits.",
+     "tr": "Uygun olduğu alanlarla etiketlenmiş başka bir madde."
+    }
+   ]
+  }
+ ],
+ "projects": [
+  {
+   "id": "proj1",
+   "name": {
+    "en": "Example Project",
+    "tr": "Örnek Proje"
+   },
+   "meta": {
+    "en": "Personal project, 2026",
+    "tr": "Kişisel proje, 2026"
+   },
+   "tracks": [
+    "java",
+    "ml",
+    "general"
+   ],
+   "bullets": [
+    {
+     "id": "p1",
+     "tracks": [
+      "java",
+      "general"
+     ],
+     "en": "What you built and with which tools.",
+     "tr": "Ne geliştirdin, hangi araçlarla."
+    },
+    {
+     "id": "p2",
+     "tracks": [
+      "ml"
+     ],
+     "en": "A measurable result, only if it is true.",
+     "tr": "Ölçülebilir bir sonuç (sadece doğruysa)."
+    }
+   ]
+  }
+ ],
+ "education": [
+  {
+   "school": "Example University",
+   "school_tr": "Örnek Üniversitesi",
+   "degree": {
+    "en": "B.Sc. Software Engineering",
+    "tr": "Yazılım Mühendisliği Lisans"
+   },
+   "start": "2021",
+   "end": "2025",
+   "gpa": "3.00/4.00"
+  }
+ ],
+ "certifications": [],
+ "languages": [
+  {
+   "en": "English (B2)",
+   "tr": "İngilizce (B2)"
+  },
+  {
+   "en": "Turkish (Native)",
+   "tr": "Türkçe (Ana dil)"
+  }
+ ],
+ "facts_for_matching": {
+  "english_level": "B2",
+  "citizenship": "Example",
+  "current_status": "New graduate",
+  "degree": "B.Sc. Software Engineering, 2025",
+  "experience_level": "Entry level"
+ }
+}

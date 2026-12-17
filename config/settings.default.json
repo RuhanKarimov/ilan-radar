@@ -1,0 +1,72 @@
+{
+  "location": {
+    "onsite_cities": ["Bursa"],
+    "big_company_cities": ["İstanbul", "Istanbul"],
+    "allow_remote": true,
+    "remote_ok_regions": ["Turkey", "Türkiye", "Worldwide", "Anywhere", "Global", "EMEA", "Europe", "International"],
+    "big_companies": [
+      "Bosch", "Siemens", "Microsoft", "Google", "Amazon", "Meta", "Apple", "IBM", "Oracle", "SAP", "Intel", "NVIDIA", "Qualcomm",
+      "Huawei", "Samsung", "Ericsson", "Nokia", "Vodafone", "Turkcell", "Türk Telekom", "Trendyol", "Getir", "Hepsiburada", "Insider",
+      "Peak Games", "Dream Games", "Garanti BBVA", "Akbank", "İş Bankası", "Yapı Kredi", "QNB", "ING", "Koç", "Sabancı",
+      "Ford Otosan", "Tofaş", "Oyak Renault", "Renault", "Stellantis", "Mercedes-Benz", "Daimler", "Toyota", "Hyundai", "Honda",
+      "TOGG", "Arçelik", "Beko", "Vestel", "Aselsan", "Havelsan", "Roketsan", "TUSAŞ", "Baykar", "Otokar", "BMC", "Karsan",
+      "Continental", "ZF", "Valeo", "Schaeffler", "Magna", "Forvia", "Faurecia", "Mahle", "Aptiv", "Vitesco", "Bosch Rexroth",
+      "Siemens Healthineers", "Unilever", "Procter & Gamble", "P&G", "Nestlé", "Coca-Cola", "PepsiCo", "Accenture", "Deloitte",
+      "PwC", "EY", "KPMG", "Thales", "Airbus", "Logo Yazılım", "Kuveyt Türk", "Etiya", "Commencis", "Turkish Airlines", "THY"
+    ]
+  },
+  "search": {
+    "job_keywords": [
+      "Java Developer", "Backend Developer", "Spring Boot", "Software Engineer", "Python Developer",
+      "Machine Learning Engineer", "Computer Vision Engineer", "AI Engineer",
+      "Embedded Software Engineer", "Firmware Engineer", "Automotive Software Engineer", "Test Automation Engineer"
+    ],
+    "internship_keywords": [
+      "Software Engineering Intern", "Machine Learning Intern", "Embedded Software Intern", "Yazılım Stajyeri", "Stajyer Mühendis"
+    ],
+    "new_grad_keywords": [
+      "New Graduate Software Engineer", "Graduate Program Engineer", "Yeni Mezun Yazılım Mühendisi", "Management Trainee", "Junior Software Engineer"
+    ],
+    "exclude_title_words": [
+      "senior", "sr.", "sr", "lead", "principal", "staff", "head of", "director", "manager", "architect", "vp", "chief", "kıdemli", "uzman yönetici"
+    ],
+    "linkedin_pages_per_query": 1,
+    "linkedin_posted_within_days": 14,
+    "linkedin_max_details": 25
+  },
+  "sources": {
+    "linkedin": true,
+    "jobgether": true,
+    "alignerr": true,
+    "afterquery": true,
+    "dataannotation": true,
+    "micro1": true,
+    "youthall": true,
+    "company_ats": true,
+    "scholarships": true
+  },
+  "company_ats": [
+    {"type": "smartrecruiters", "id": "BoschGroup", "name": "Bosch", "country": "tr"}
+  ],
+  "scholarship_feeds": [
+    "https://opportunitydesk.org/feed/",
+    "https://www.opportunitiescorners.com/feed/"
+  ],
+  "scan": {
+    "interval_hours": 12,
+    "max_llm_per_scan": 120,
+    "request_delay_seconds": 2.0,
+    "keep_days": 45
+  },
+  "llm": {
+    "enabled": true,
+    "base_url": "http://127.0.0.1:11434",
+    "model": "qwen3.5:9b",
+    "num_ctx": 6144,
+    "timeout_seconds": 180
+  },
+  "ui": {
+    "page_size": 20,
+    "min_score": 0
+  }
+}

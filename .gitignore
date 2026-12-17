@@ -1,0 +1,16 @@
+# personal data: never commit
+data/*
+!data/profile.example.json
+config/settings.json
+
+# python / env
+.venv/
+__pycache__/
+*.pyc
+.env
+
+# editors / os
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
