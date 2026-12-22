@@ -1,0 +1,13 @@
+From: Bosch Recruiting <bosch@myworkday.com>
+To: jane@example.com
+Subject: Update on your application
+Date: Sat, 19 Dec 2026 10:30:00 +0100
+Message-ID: <rejection@fixture.example>
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><head><style>p{color:red}</style></head><body><p>Dear Jane,</p><p>Thank=
+ you for your interest in the <b>Image Processing Engineer</b> role at Bosch.=
+</p><p>Unfortunately, we have decided to move forward with other candidates.<=
+/p></body></html>

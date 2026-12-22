@@ -2,8 +2,8 @@
 # Uygulama açıkken her 12 saatte bir (Ayarlar'dan değişir) kendi kendine tarama yapar.
 # Kaldırmak için: scripts\otomatik_baslat_kaldir.ps1
 $root = Split-Path -Parent $PSScriptRoot
-$action = New-ScheduledTaskAction -Execute 'powershell.exe' `
-    -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$root\scripts\run.ps1`""
+$action = New-ScheduledTaskAction -Execute 'conhost.exe' `
+    -Argument "--headless powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$root\scripts\run.ps1`""
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
 Register-ScheduledTask -TaskName 'IlanRadar' -Action $action -Trigger $trigger -Settings $settings `
