@@ -1,10 +1,12 @@
 """Minimal Ollama client (local Qwen)."""
 import json
 import logging
+import threading
 
 import httpx
 
 log = logging.getLogger("llm")
+GPU_LOCK = threading.Lock()  # scan scoring, CV building and mail checks take turns on the GPU
 
 
 class LLMUnavailable(Exception):
@@ -32,7 +34,8 @@ def chat_json(settings: dict, system: str, user: str, schema: dict, temperature:
         "options": {"temperature": temperature, "num_ctx": int(cfg.get("num_ctx", 8192))},
     }
     try:
-        r = httpx.post(cfg["base_url"] + "/api/chat", json=payload, timeout=float(cfg.get("timeout_seconds", 180)))
+        with GPU_LOCK:
+            r = httpx.post(cfg["base_url"] + "/api/chat", json=payload, timeout=float(cfg.get("timeout_seconds", 180)))
     except httpx.HTTPError as e:
         raise LLMUnavailable(str(e)) from e
     if r.status_code != 200:
