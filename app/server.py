@@ -19,7 +19,8 @@ from fastapi import Body, FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import db
+from . import applications, db
+from .api_apps import router as apps_router
 from .config import CV_DIR, WEB_DIR, load_profile, load_settings, reset_settings, save_settings
 from .cv import builder, render
 from .llm import available
@@ -29,6 +30,7 @@ from .scoring import score_pending
 log = logging.getLogger("server")
 app = FastAPI(title="İlan Radar")
 db.init_db()
+app.include_router(apps_router)
 
 LIST_FIELDS = ("id", "source", "title", "company", "location", "work_mode", "category", "posted_at", "found_at",
                "score", "tags", "status", "excluded", "exclude_reason", "llm_done")
@@ -111,7 +113,17 @@ def job_detail(id: str):
 def job_status(id: str, status: str = Body(..., embed=True)):
     if status not in ("new", "applied", "hidden"):
         raise HTTPException(400, "Geçersiz durum")
+    _get(id)
     with db.db() as c:
+        if status == "applied":
+            try:
+                applications.create_from_job(c, id)
+            except ValueError:
+                raise HTTPException(409, "Bu ilan zaten Başvurularım listesinde")
+            return {"ok": True}
+        r = c.execute("SELECT id FROM applications WHERE job_id=?", (id,)).fetchone()
+        if r and not applications.delete_if_untouched(c, r["id"]):
+            raise HTTPException(409, "Bu başvurunun süreç geçmişi var, geri alınamaz. Başvurularım sekmesinde “Geri çekildi” olarak işaretleyebilirsin.")
         c.execute("UPDATE jobs SET status=?, updated_at=? WHERE id=?", (status, db.now_iso(), id))
     return {"ok": True}
 
@@ -209,10 +221,12 @@ def status():
     with db.db() as c:
         last = c.execute("SELECT finished_at, found, new, scored FROM scans ORDER BY id DESC LIMIT 1").fetchone()
         pending = c.execute("SELECT COUNT(*) FROM jobs WHERE llm_done=0 AND excluded=0 AND status!='hidden'").fetchone()[0]
+        unread = c.execute("SELECT COUNT(*) FROM applications a WHERE unread=1 OR EXISTS "
+                           "(SELECT 1 FROM mail_seen m WHERE m.application_id=a.id AND m.result='suggested')").fetchone()[0]
     return {"scan": {k: STATE[k] for k in ("running", "phase", "message", "found", "new", "scored")},
             "log": STATE["log"][-30:], "last_scan": dict(last) if last else None,
             "next_scan_hours": s["scan"]["interval_hours"], "llm_ok": available(s), "model": s["llm"]["model"],
-            "unscored": pending}
+            "unscored": pending, "apps_unread": unread}
 
 
 # ---------------------------------------------------------------- scheduler
