@@ -13,6 +13,7 @@
     <button class="tab active" data-view="job" role="tab">İş <span class="count" id="c-job"></span></button>
     <button class="tab" data-view="internship" role="tab">Staj <span class="count" id="c-internship"></span></button>
     <button class="tab" data-view="scholarship" role="tab">Burs <span class="count" id="c-scholarship"></span></button>
+    <button class="tab" data-view="apps" role="tab">Başvurularım <span class="count" id="c-apps"></span></button>
     <button class="tab" data-view="settings" role="tab">Ayarlar</button>
   </nav>
   <div class="status">
@@ -49,6 +50,37 @@
   <section id="detail" class="detail-pane empty">
     <div class="placeholder">Detayını görmek için soldan bir ilan seç.</div>
   </section>
+</main>
+
+<main id="apps-view" class="layout hidden">
+  <section class="list-pane">
+    <div id="mail-error" class="mail-error hidden" role="alert"></div>
+    <div class="filters">
+      <select id="a-status" aria-label="Durum">
+        <option value="ongoing">Devam eden</option>
+        <option value="done">Sonuçlanan</option>
+        <option value="silent">Sessiz</option>
+        <option value="all">Tümü</option>
+      </select>
+      <input id="a-q" type="search" placeholder="Ara: şirket, pozisyon…">
+      <button id="a-add" class="btn" type="button">+ Elle ekle</button>
+      <button id="mail-check" class="btn" type="button">Gmail'i şimdi kontrol et</button>
+      <span id="mail-last" class="mail-last"></span>
+    </div>
+    <form id="add-form" class="add-form hidden">
+      <input name="company" placeholder="Şirket" required>
+      <input name="title" placeholder="Pozisyon" required>
+      <input name="url" type="url" placeholder="İlan linki (isteğe bağlı)">
+      <select name="category" aria-label="Tür"><option value="job">İş</option><option value="internship">Staj</option><option value="scholarship">Burs</option></select>
+      <label>Başvuru tarihi <input name="applied_at" type="date"></label>
+      <button class="btn primary">Ekle</button>
+    </form>
+    <div id="apps-info" class="list-info"></div>
+    <ul id="apps-list" class="cards"></ul>
+    <nav id="apps-pager" class="pager" aria-label="Sayfalama"></nav>
+    <details id="unmatched" class="unmatched hidden"><summary></summary><ul></ul></details>
+  </section>
+  <section id="app-detail" class="detail-pane empty"></section>
 </main>
 
 <main id="settings-view" class="settings hidden"></main>
@@ -117,5 +149,6 @@
 </template>
 
 <script src="app.js"></script>
+<script src="apps.js"></script>
 </body>
 </html>

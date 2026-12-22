@@ -26,9 +26,11 @@ document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () 
 function switchView(v) {
   state.view = v; state.page = 1; state.selected = null;
   document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
-  $("#list-view").classList.toggle("hidden", v === "settings");
+  $("#list-view").classList.toggle("hidden", v === "settings" || v === "apps");
+  $("#apps-view").classList.toggle("hidden", v !== "apps");
   $("#settings-view").classList.toggle("hidden", v !== "settings");
   if (v === "settings") renderSettings();
+  else if (v === "apps") openApps();
   else { state.filters.source = ""; state.filters.tag = ""; clearDetail(); loadList(); }
 }
 
@@ -79,10 +81,9 @@ function card(it) {
   return li;
 }
 
-function renderPager(page, pages) {
-  const nav = $("#pager"); nav.replaceChildren();
+function renderPager(page, pages, nav = $("#pager"), go = (p) => { state.page = p; loadList(); $("#list").scrollTop = 0; }) {
+  nav.replaceChildren();
   if (pages <= 1) return;
-  const go = (p) => { state.page = p; loadList(); $("#list").scrollTop = 0; };
   const btn = (label, p, cur = false, dis = false) => { const b = el("button", "btn" + (cur ? " current" : ""), label); b.disabled = dis; b.addEventListener("click", () => go(p)); return b; };
   nav.append(btn("‹ Önceki", page - 1, false, page <= 1));
   const set = new Set([1, pages, page - 2, page - 1, page, page + 1, page + 2].filter((p) => p >= 1 && p <= pages));
@@ -184,7 +185,8 @@ function renderCv(root, id, cv) {
 }
 
 async function setStatus(id, status) {
-  await api("/api/job/status?id=" + encodeURIComponent(id), { method: "POST", body: JSON.stringify({ status }) });
+  try { await api("/api/job/status?id=" + encodeURIComponent(id), { method: "POST", body: JSON.stringify({ status }) }); }
+  catch (e) { alert(e.message); }
   showDetail(id); loadList();
 }
 
@@ -203,8 +205,9 @@ async function pollStatus() {
       $("#scan-btn").disabled = false;
       msg.textContent = s.last_scan ? `Son tarama: ${new Date(s.last_scan.finished_at).toLocaleString("tr-TR")} · ${s.last_scan.new} yeni` + (s.unscored ? ` · ${s.unscored} puan bekliyor` : "") : "Henüz tarama yapılmadı";
     }
-    if (lastRunning && !s.scan.running && state.view !== "settings") loadList();
+    if (lastRunning && !s.scan.running && !["settings", "apps"].includes(state.view)) loadList();
     lastRunning = s.scan.running;
+    onStatus(s);
     const logBox = $("#scan-log");
     if (logBox) logBox.textContent = s.log.join("\n");
   } catch { $("#llm-dot").className = "dot bad"; }
@@ -264,6 +267,13 @@ async function renderSettings() {
   const llmOn = el("input"); llmOn.type = "checkbox"; llmOn.checked = s.llm.enabled; row(sc, "Qwen kullan", llmOn);
   const psize = row(sc, "Sayfa başına ilan", txt(s.ui.page_size, "number"));
 
+  const ma = fs("Başvuru takibi");
+  const mailOn = el("input"); mailOn.type = "checkbox"; mailOn.checked = s.mail.enabled; row(ma, "Gmail'i otomatik kontrol et", mailOn);
+  const mailInt = row(ma, "Kontrol aralığı (dakika, en az 5)", txt(s.mail.interval_minutes, "number"));
+  const firstDays = row(ma, "İlk kontrolde kaç gün geriye bakılsın", txt(s.mail.first_run_days, "number"));
+  const silentDays = row(ma, "Kaç gün haber gelmezse “Sessiz” sayılsın", txt(s.mail.silent_days, "number"));
+  const toastOn = el("input"); toastOn.type = "checkbox"; toastOn.checked = s.mail.toast; row(ma, "Windows bildirimi göster", toastOn);
+
   const bar = el("div", "bar");
   const save = el("button", "btn primary", "Kaydet"); save.type = "submit";
   const reset = el("button", "btn", "Varsayılanlara dön"); reset.type = "button";
@@ -282,11 +292,14 @@ async function renderSettings() {
     s.company_ats = atsVal; s.scholarship_feeds = unlines(feeds.value);
     s.scan = { ...s.scan, interval_hours: +interval.value || 12, max_llm_per_scan: +maxllm.value || 100, request_delay_seconds: +delay.value || 2, keep_days: +keep.value || 45 };
     s.llm = { ...s.llm, model: model.value.trim(), enabled: llmOn.checked };
+    s.mail = { ...s.mail, enabled: mailOn.checked, interval_minutes: Math.max(5, +mailInt.value || 30), first_run_days: +firstDays.value || 60, silent_days: +silentDays.value || 30, toast: toastOn.checked };
     s.ui = { ...s.ui, page_size: +psize.value || 20 };
     await api("/api/settings", { method: "PUT", body: JSON.stringify(s) });
     saved.classList.remove("hidden"); setTimeout(() => saved.classList.add("hidden"), 2500);
   });
   reset.addEventListener("click", async () => { if (confirm("Tüm ayarlar varsayılana dönsün mü?")) { await api("/api/settings/reset", { method: "POST" }); renderSettings(); } });
+
+  await mailSettings(root, form);
 
   // profile (read-only)
   const pf = el("fieldset"); pf.append(el("legend", null, "CV'lerinden çıkarılan profil (yapboz parçaları)")); root.append(pf);
@@ -306,5 +319,4 @@ async function renderSettings() {
 }
 
 // ------------------------------------------------------------------ init
-loadList();
-pollStatus();
+window.addEventListener("DOMContentLoaded", () => { loadList(); pollStatus(); });
