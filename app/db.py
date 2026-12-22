@@ -37,6 +37,34 @@ CREATE TABLE IF NOT EXISTS scans (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     started_at TEXT, finished_at TEXT, found INTEGER, new INTEGER, scored INTEGER, log TEXT
 );
+CREATE TABLE IF NOT EXISTS applications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    job_id TEXT UNIQUE,             -- NULL when added by hand
+    company TEXT NOT NULL, title TEXT NOT NULL, url TEXT, category TEXT DEFAULT 'job',
+    applied_at TEXT NOT NULL,
+    stage TEXT NOT NULL,            -- see applications.LABELS_TR
+    interview_round INTEGER,
+    closed INTEGER DEFAULT 0,
+    last_event_at TEXT NOT NULL,
+    unread INTEGER DEFAULT 0,
+    notes TEXT DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS application_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    application_id INTEGER NOT NULL, at TEXT NOT NULL,
+    stage TEXT, round INTEGER,      -- stage NULL: mail that did not change the stage
+    source TEXT NOT NULL,           -- manual | mail
+    mail_msgid TEXT, mail_from TEXT, mail_subject TEXT, summary_tr TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_events_app ON application_events(application_id, at);
+CREATE TABLE IF NOT EXISTS mail_seen (
+    msgid TEXT PRIMARY KEY, uid INTEGER, received_at TEXT, seen_at TEXT NOT NULL,
+    result TEXT NOT NULL,           -- ignored | matched | suggested | unmatched | accepted_suggestion | dismissed
+    application_id INTEGER, stage TEXT, round INTEGER, confidence INTEGER, summary_tr TEXT,
+    mail_from TEXT, mail_subject TEXT, company TEXT, title TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_mail_result ON mail_seen(result, application_id);
+CREATE TABLE IF NOT EXISTS mail_state (folder TEXT PRIMARY KEY, uidvalidity INTEGER, last_uid INTEGER);
 """
 
 
@@ -62,8 +90,10 @@ def db():
 
 
 def init_db() -> None:
+    from .applications import migrate_applied_jobs
     with db() as c:
         c.executescript(SCHEMA)
+        migrate_applied_jobs(c)
 
 
 def upsert_posting(c: sqlite3.Connection, p: dict) -> bool:

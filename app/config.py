@@ -12,6 +12,7 @@ LOG_DIR = DATA_DIR / "logs"
 WEB_DIR = ROOT / "web"
 DB_PATH = DATA_DIR / "jobs.db"
 PROFILE_PATH = DATA_DIR / "profile.json"
+MAIL_SECRET_PATH = DATA_DIR / "mail_secret.json"
 DEFAULT_SETTINGS_PATH = CONFIG_DIR / "settings.default.json"
 SETTINGS_PATH = CONFIG_DIR / "settings.json"
 

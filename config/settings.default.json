@@ -65,6 +65,13 @@
     "num_ctx": 6144,
     "timeout_seconds": 180
   },
+  "mail": {
+    "enabled": false,
+    "interval_minutes": 30,
+    "first_run_days": 60,
+    "silent_days": 30,
+    "toast": true
+  },
   "ui": {
     "page_size": 20,
     "min_score": 0
