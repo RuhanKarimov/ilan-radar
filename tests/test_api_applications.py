@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 
 from app import applications as A
 from app import db, server
-from conftest import insert_job
+from job_factory import insert_job
 
 
 @pytest.fixture

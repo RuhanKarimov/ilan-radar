@@ -21,6 +21,10 @@ posting. You still apply manually.
   Single column, standard headings, auto-fit to one page.
 - **No invented content**: the CV is assembled like a puzzle from pieces in `data/profile.json` only. The LLM may only
   pick validated IDs (bullets, skills, track); everything is checked in code, with a rule-based fallback.
+- **Application tracking**: every application has a stage (received, in review, assessment, interview round, offer, closed)
+  and a timeline. Gmail is read over IMAP (read-only, app password stored locally), the local LLM maps recruiting mails to
+  applications, and rules in code decide: clear steps forward are applied, rejections and doubtful matches wait for
+  confirmation. Windows notifications included.
 - **Autonomous**: a background scheduler rescans every 12 hours; an optional Windows logon task starts everything.
 - **Polite scraping**: per-host delays, retry with backoff, and a circuit breaker for rate limits (HTTP 429).
 
@@ -35,6 +39,8 @@ app/
   filters.py   location / seniority / relevance rules and tags
   scoring.py   Qwen scoring with JSON-schema output
   cv/          ATS detection, puzzle CV builder, PDF/DOCX rendering
+  applications.py  application stages, timeline, storage
+  mail/        read-only IMAP reader, mail classification, check loop
   scan.py      scan pipeline (collect -> filter -> dedupe -> score)
   server.py    REST API + scheduler + static web UI
 web/           single-page UI
@@ -84,6 +90,26 @@ her ilan için o şirketin başvuru sistemine (ATS) uygun bir CV hazırlar.
    önerilen format ve ipuçları gösterilir. **PDF indir / DOCX indir** (önerilen format yeşil çerçeveli).
 4. **İlana Git ↗** ile başvuru sayfasına git ve başvur. Sonra **Başvurdum** de; liste temiz kalsın.
 5. İlgilenmediklerini **Gizle**. Otomatik elenenleri görmek için filtrede **Elenenler**'i seç.
+
+## Başvuru takibi ve Gmail
+
+**Başvurularım** sekmesi başvurduğun her ilanı ve sürecini gösterir: Başvurdum → Başvuru alındı → İnceleniyor / İK'da →
+Test / ödev → Mülakat (kaçıncı tur) → Teklif. Başvuru "Reddedildi", "Geri çekildi" ya da "Teklif kabul edildi" ile kapanır.
+30 gün haber gelmezse "Sessiz" olarak işaretlenir. Uygulama dışında yaptığın başvuruları **+ Elle ekle** ile, gerçek
+başvuru tarihiyle ekle.
+
+Gmail'i bağlamak için **Ayarlar → Gmail bağlantısı**:
+1. Google hesabında iki adımlı doğrulamayı aç.
+2. https://myaccount.google.com/apppasswords sayfasında bir uygulama şifresi oluştur.
+3. Adresini ve şifreyi yapıştır, **Bağla**'ya bas, sonra **Bağlantıyı test et**.
+
+- Mailler 30 dakikada bir okunur (ayarlanabilir). Uygulama yalnızca okur; okundu işaretleri bile değişmez.
+- Mailleri bilgisayarındaki Qwen değerlendirir. Şifre `data/mail_secret.json` dosyasında düz metin olarak durur ve repoya girmez.
+- Net ilerlemeler kendiliğinden işlenir. Ret mailleri ve emin olunamayan eşleşmeler "Mailden öneri" olarak onayını bekler.
+- Listede olmayan bir şirketten gelen işe alım mailleri "Eşleşmeyen mailler" bölümüne düşer.
+
+Testler: `.venv\Scripts\pip install -r requirements-dev.txt`, sonra `.venv\Scripts\python -m pytest`.
+Örnek maillerle gerçek Qwen denemesi: `.venv\Scripts\python scripts\mail_smoke.py`.
 
 ## CV nasıl kuruluyor? (uydurma yok)
 

@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app import applications as A
-from conftest import insert_job
+from job_factory import insert_job
 
 NOW = datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc)
 MAIL = {"msgid": "m1", "from_name": "Bosch HR", "from_addr": "hr@bosch.com", "subject": "Başvurunuz", "date": "2026-12-20T10:00:00+00:00"}
