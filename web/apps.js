@@ -100,6 +100,11 @@ async function showApp(id) {
   const link = safeUrl(a.url);
   if (link) { const l = el("a", "btn primary", "İlana git ↗"); l.href = link; l.target = "_blank"; l.rel = "noopener noreferrer"; acts.append(l); }
   if (a.has_cv) for (const f of ["pdf", "docx"]) { const l = el("a", "btn", `CV (${f.toUpperCase()})`); l.href = `/api/cv/download?id=${encodeURIComponent(a.job_id)}&fmt=${f}`; acts.append(l); }
+  acts.append(button("Sil", async () => {
+    if (!confirm("Bu başvuru ve zaman çizelgesi silinsin mi? Bu işlem geri alınamaz.")) return;
+    await api("/api/app?id=" + id, { method: "DELETE" });
+    appState.selected = null; clearAppDetail(); loadApps(); loadUnmatched(); pollStatus();
+  }));
   root.append(acts);
 
   const st = el("div", "card-block"); st.append(el("h2", null, "Aşamayı elle değiştir"));
@@ -109,6 +114,13 @@ async function showApp(id) {
   const sync = () => rl.classList.toggle("hidden", sel.value !== "interview"); sel.addEventListener("change", sync); sync();
   row.append(sel, rl, button("Kaydet", async () => { await post("/api/app/stage", { id, stage: sel.value, round: sel.value === "interview" ? +round.value || 1 : null }); refresh(); }));
   st.append(row); root.append(st);
+
+  const eb = el("details", "card-block"); eb.append(el("summary", null, "Bilgileri düzelt"));
+  const inp = (ph, v) => { const i = el("input"); i.type = "text"; i.placeholder = ph; i.setAttribute("aria-label", ph); i.value = v || ""; return i; };
+  const eC = inp("Şirket", a.company), eT = inp("Pozisyon", a.title), eU = inp("İlan linki", a.url);
+  const er = el("div", "cv-controls");
+  er.append(eC, eT, eU, button("Kaydet", async () => { await api("/api/app", { method: "PUT", body: JSON.stringify({ id, company: eC.value, title: eT.value, url: eU.value }) }); refresh(); loadUnmatched(); }));
+  eb.append(er); root.append(eb);
 
   const nb = el("div", "card-block"); nb.append(el("h2", null, "Notlarım"));
   const notes = el("textarea", "app-notes"); notes.value = a.notes || ""; notes.placeholder = "Mülakat tarihi, konuştuğun kişi, hatırlatmalar…";

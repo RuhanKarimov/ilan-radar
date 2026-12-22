@@ -14,7 +14,7 @@ LABELS_TR = {
     "accepted": "Teklif kabul edildi",
 }
 _LEGAL_SUFFIX = {"gmbh", "ag", "inc", "llc", "ltd", "corp", "corporation", "co", "group", "holding", "a.s", "as", "san", "tic",
-                 "sti", "robert", "turkiye", "turkey"}
+                 "sti", "ve", "sanayi", "ticaret", "anonim", "limited", "sirketi", "robert", "turkiye", "turkey"}
 
 
 # ---------------------------------------------------------------- rules
@@ -62,11 +62,15 @@ def _create(c, job_id, company, title, url, category, applied_at) -> int:
                     "VALUES (?,?,?,?,?,?,'applied',?)", (job_id, company, title, url, category, applied_at, applied_at))
     app_id = cur.lastrowid
     c.execute("INSERT INTO application_events (application_id, at, stage, source) VALUES (?,?,'applied','manual')", (app_id, applied_at))
-    # The confirmation mail may have arrived before the user recorded the application.
+    adopt_unmatched(c, app_id, company)
+    return app_id
+
+
+def adopt_unmatched(c, app_id: int, company: str) -> None:
+    """Mail may arrive before the user records the application: offer it as a suggestion then."""
     for r in c.execute("SELECT msgid, company FROM mail_seen WHERE result='unmatched'").fetchall():
         if company and r["company"] and same_company(company, r["company"]):
             c.execute("UPDATE mail_seen SET result='suggested', application_id=? WHERE msgid=?", (app_id, r["msgid"]))
-    return app_id
 
 
 def create_from_job(c: sqlite3.Connection, job_id: str, applied_at: str | None = None) -> int:
@@ -142,17 +146,29 @@ def list_apps(c, status: str, q: str, page: int, page_size: int, now: datetime, 
 
 
 def pending_suggestion(c, app_id: int) -> dict | None:
-    r = c.execute("SELECT * FROM mail_seen WHERE application_id=? AND result='suggested' ORDER BY received_at DESC LIMIT 1", (app_id,)).fetchone()
+    r = c.execute("SELECT * FROM mail_seen WHERE application_id=? AND result='suggested' ORDER BY received_at LIMIT 1", (app_id,)).fetchone()
     return {**dict(r), "stage_label": LABELS_TR.get(r["stage"], "")} if r else None
 
 
+def closed_at(c, app_id: int) -> str:
+    marks = ",".join("?" * len(CLOSED))
+    return c.execute(f"SELECT MAX(at) FROM application_events WHERE application_id=? AND stage IN ({marks})", (app_id, *CLOSED)).fetchone()[0] or ""
+
+
 def delete_if_untouched(c, app_id: int) -> bool:
-    if c.execute("SELECT COUNT(*) FROM application_events WHERE application_id=?", (app_id,)).fetchone()[0] > 1:
+    """Undo of "Başvurdum": only while nothing would be lost."""
+    events = c.execute("SELECT COUNT(*) FROM application_events WHERE application_id=?", (app_id,)).fetchone()[0]
+    if events > 1 or c.execute("SELECT notes FROM applications WHERE id=?", (app_id,)).fetchone()[0]:
         return False
+    delete(c, app_id)
+    return True
+
+
+def delete(c, app_id: int) -> None:
+    c.execute("UPDATE jobs SET status='new', updated_at=? WHERE id=(SELECT job_id FROM applications WHERE id=?)", (now_iso(), app_id))
     c.execute("UPDATE mail_seen SET result='unmatched', application_id=NULL WHERE application_id=? AND result='suggested'", (app_id,))
     c.execute("DELETE FROM application_events WHERE application_id=?", (app_id,))
     c.execute("DELETE FROM applications WHERE id=?", (app_id,))
-    return True
 
 
 def migrate_applied_jobs(c) -> int:

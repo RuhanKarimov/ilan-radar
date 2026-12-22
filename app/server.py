@@ -22,7 +22,7 @@ from fastapi.staticfiles import StaticFiles
 from . import applications, db
 from .api_apps import router as apps_router
 from .api_mail import router as mail_router
-from .config import CV_DIR, WEB_DIR, load_profile, load_settings, reset_settings, save_settings
+from .config import CV_DIR, WEB_DIR, load_mail_secret, load_profile, load_settings, reset_settings, save_settings
 from .cv import builder, render
 from .llm import available
 from .mail.runner import MAIL_STATE, mail_loop
@@ -202,7 +202,11 @@ def put_settings(s: dict = Body(...)):
 @app.post("/api/settings/reset")
 def settings_reset():
     reset_settings()
-    return load_settings()
+    s = load_settings()
+    if load_mail_secret():  # Gmail stays connected, so the automatic check stays on
+        s["mail"]["enabled"] = True
+        save_settings(s)
+    return s
 
 
 @app.get("/api/profile")

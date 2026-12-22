@@ -7,12 +7,14 @@ from datetime import datetime, timedelta, timezone
 from .. import applications as A
 from .. import db, notify
 from ..config import load_mail_secret, load_settings
-from ..llm import LLMUnavailable
+from ..llm import LLMUnavailable, available
 from . import classify, reader
 
 log = logging.getLogger("mail")
 MAIL_STATE = {"running": False, "last_check": None, "error": None, "queued": False}
 _run_lock = threading.Lock()
+MAX_TRIES = 3
+_failures: dict[str, int] = {}  # msgid -> failed Qwen calls while Ollama itself was up
 _RESULT = {"auto": "matched", "note": "matched", "suggest": "suggested", "unmatched": "unmatched", "ignore": "ignored"}
 
 
@@ -44,7 +46,12 @@ def _process(settings, mail, classify_fn) -> tuple[str, str | None]:
     try:
         res = classify_fn(settings, mail, apps)
     except LLMUnavailable:
-        raise
+        if available(settings):  # Ollama is up, so the problem may be this mail
+            _failures[mail["msgid"]] = _failures.get(mail["msgid"], 0) + 1
+        if _failures.get(mail["msgid"], 0) < MAX_TRIES:
+            raise
+        del _failures[mail["msgid"]]
+        res = None
     except Exception as e:  # unusable model answer: show the mail to the user instead of losing it
         log.warning("classification failed: %s", type(e).__name__)
         res = None
@@ -69,10 +76,10 @@ def _process(settings, mail, classify_fn) -> tuple[str, str | None]:
     return d["action"], line
 
 
-def _save_state(state: dict) -> None:
+def _save_state(account: str, state: dict) -> None:
     with db.db() as c:
-        c.execute("DELETE FROM mail_state")
-        c.execute("INSERT INTO mail_state (folder, uidvalidity, last_uid) VALUES (:folder, :uidvalidity, :last_uid)", state)
+        c.execute("INSERT OR REPLACE INTO mail_state (account, folder, uidvalidity, last_uid) VALUES (?,?,?,?)",
+                  (account, state["folder"], state["uidvalidity"], state["last_uid"]))
 
 
 def check_mail(settings: dict, fetch=reader.fetch_since, classify_fn=classify.classify, notify_fn=notify.toast) -> dict:
@@ -82,9 +89,10 @@ def check_mail(settings: dict, fetch=reader.fetch_since, classify_fn=classify.cl
         return counts
     MAIL_STATE["running"] = True
     error, lines = None, []
+    account = secret["email"].lower()
     try:
         with db.db() as c:
-            r = c.execute("SELECT folder, uidvalidity, last_uid FROM mail_state").fetchone()
+            r = c.execute("SELECT folder, uidvalidity, last_uid FROM mail_state WHERE account=?", (account,)).fetchone()
         state = dict(r) if r else None
         mails, new_state = fetch(secret["email"], secret["app_password"], state, int(settings["mail"]["first_run_days"]))
         done_uid = None
@@ -99,9 +107,9 @@ def check_mail(settings: dict, fetch=reader.fetch_since, classify_fn=classify.cl
             if line:
                 lines.append(line)
         if error is None:
-            _save_state(new_state)
+            _save_state(account, new_state)
         elif done_uid is not None:
-            _save_state({**new_state, "last_uid": done_uid})
+            _save_state(account, {**new_state, "last_uid": done_uid})
         with db.db() as c:
             c.execute("DELETE FROM mail_seen WHERE result='ignored' AND seen_at<?",
                       ((datetime.now(timezone.utc) - timedelta(days=180)).isoformat(),))

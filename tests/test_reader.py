@@ -126,3 +126,22 @@ def test_auth_error_has_no_password():
     with pytest.raises(R.AuthError) as e:
         fetch(FakeImap({}, login_error="bad password abcdefgh"))
     assert "abcd" not in str(e.value) and e.value.__cause__ is None and e.value.__suppress_context__
+
+
+def test_bad_header_does_not_block_other_mails():
+    bad = b"From: x@y.example\r\nSubject: =?utf-8?B?abcde?=\r\nMessage-ID: <bad@x>\r\n\r\nhello"
+    mails, state = fetch(FakeImap({1: bad, 2: raw("ack")}))
+    assert [m["msgid"] for m in mails] == ["bad@x", "ack@fixture.example"] and state["last_uid"] == 2
+
+
+def test_unparseable_mail_becomes_minimal_record(monkeypatch):
+    real = R._body
+    monkeypatch.setattr(R, "_body", lambda msg: 1 / 0 if "bad" in str(msg["Subject"]) else real(msg))
+    mails, _ = fetch(FakeImap({1: b"From: x@y.example\r\nSubject: bad\r\n\r\nz", 2: raw("ack")}))
+    assert [m["uid"] for m in mails] == [1, 2] and mails[0]["text"] == ""
+
+
+def test_empty_first_run_keeps_using_the_date_window():
+    imap = FakeImap({3: raw("ack")})
+    fetch(imap, {"folder": "x", "uidvalidity": 5, "last_uid": 0})
+    assert any(c[0] == "SEARCH" and "SINCE" in c for c in imap.log)

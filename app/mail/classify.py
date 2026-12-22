@@ -13,7 +13,8 @@ _RECRUITING = re.compile("|".join((
     r"applied (to|for)", r"not (be )?mov(e|ing) forward", r"other candidates", r"\binterview\b", r"online assessment", r"coding (test|challenge)",
     r"job offer", r"offer letter", r"hiring (team|manager|process)", r"recruit(er|ment|ing)", r"candidate",
     r"basvurunuz", r"basvurun ", r"basvuru (sureci|durumu)", r"mulakat", r"is gorusmesi", r"insan kaynaklari", r"ise alim", r"is teklifi",
-    r"\baday(lar|imiz|ligi|liginiz)?\b", r"olumsuz degerlendir", r"scholarship application", r"burs basvuru")))
+    r"\baday(lar|imiz|ligi|liginiz)?\b", r"olumsuz degerlendir", r"scholarship application", r"burs basvuru",
+    r"basvuru", r"maalesef", r"unfortunately", r"\bassessment\b", r"\bapplication (for|to)\b")))
 
 SCHEMA = {
     "type": "object",
@@ -91,10 +92,12 @@ def decide(res: dict, mail: dict, apps: list[dict]) -> dict:
     def out(action):
         return {"action": action, "application_id": app["id"] if app else None, "stage": stage, "round": round_}
 
-    if not res["is_application_update"] or conf < 40:
+    if not res["is_application_update"]:
         return out("ignore")
     if not app:
         return out("unmatched")
+    if conf < 40:
+        return out("ignore")
     if stage in CLOSED or app["closed"]:
         return out("suggest")
     if mail["date"][:10] < app["applied_at"][:10]:
@@ -107,6 +110,6 @@ def decide(res: dict, mail: dict, apps: list[dict]) -> dict:
     siblings = [a for a in apps if a["id"] != app["id"] and same_company(a["company"], app["company"])]
     if siblings and fold(app["title"]) not in fold(hay):
         return out("suggest")
-    if not is_forward(app["stage"], app["interview_round"], stage, round_):
-        return out("note")
-    return out("auto" if conf >= 75 else "suggest")
+    if conf < 75:
+        return out("suggest")
+    return out("auto" if is_forward(app["stage"], app["interview_round"], stage, round_) else "note")

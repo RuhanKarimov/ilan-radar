@@ -22,6 +22,7 @@ def res(**kw):
 @pytest.fixture
 def env(tmpdb):
     runner.MAIL_STATE.update(running=False, last_check=None, error=None, queued=False)
+    getattr(runner, "_failures", {}).clear()
     config.save_mail_secret("jane@example.com", PW)
     with db.db() as c:
         A.create_manual(c, "Bosch", "Dev", "")
@@ -127,13 +128,41 @@ def test_mail_api_never_returns_password(tmpdb, monkeypatch):
     assert client.put("/api/mail/secret", json={"email": "jane", "app_password": "x"}).status_code == 400
 
 
-def test_changed_address_resets_cursor(env):
+def test_cursor_belongs_to_one_address(env):
     run(env, [mail(5)], lambda *a: res())
+    states = []
+
+    def fetch(addr, pw, state, days):
+        states.append((addr, state and state["last_uid"]))
+        return [], {"folder": "f", "uidvalidity": 1, "last_uid": 9}
     client = TestClient(server.app)
-    client.put("/api/mail/secret", json={"email": "jane@example.com", "app_password": PW})
-    assert len(rows("SELECT * FROM mail_state")) == 1
-    client.put("/api/mail/secret", json={"email": "other@example.com", "app_password": PW})
-    assert rows("SELECT * FROM mail_state") == []
+    for addr in ("jane@example.com", "other@example.com"):
+        client.delete("/api/mail/secret")
+        client.put("/api/mail/secret", json={"email": addr, "app_password": PW})
+        runner.check_mail(env, fetch=fetch, notify_fn=lambda *a: None)
+    assert states == [("jane@example.com", 5), ("other@example.com", None)]
+
+
+def test_mail_qwen_always_fails_on_does_not_block_the_rest(env, monkeypatch):
+    monkeypatch.setattr(runner, "available", lambda s: True)
+
+    def flaky(s, m, apps):
+        if m["uid"] == 6:
+            raise LLMUnavailable("timeout")
+        return res(application_id=None)
+    for _ in range(3):
+        run(env, [mail(5), mail(6), mail(7)], flaky)
+    assert {r["msgid"]: r["result"] for r in rows("SELECT * FROM mail_seen")} == {"m5": "unmatched", "m6": "unmatched", "m7": "unmatched"}
+
+
+def test_ollama_down_never_gives_up_on_a_mail(env, monkeypatch):
+    monkeypatch.setattr(runner, "available", lambda s: False)
+
+    def down(*a):
+        raise LLMUnavailable("x")
+    for _ in range(5):
+        run(env, [mail(5)], down)
+    assert rows("SELECT * FROM mail_seen") == []
 
 
 def test_toast_text_is_not_part_of_the_script(monkeypatch):

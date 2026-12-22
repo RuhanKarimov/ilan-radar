@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS mail_seen (
     mail_from TEXT, mail_subject TEXT, company TEXT, title TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_mail_result ON mail_seen(result, application_id);
-CREATE TABLE IF NOT EXISTS mail_state (folder TEXT PRIMARY KEY, uidvalidity INTEGER, last_uid INTEGER);
+CREATE TABLE IF NOT EXISTS mail_state (account TEXT PRIMARY KEY, folder TEXT, uidvalidity INTEGER, last_uid INTEGER);
 """
 
 

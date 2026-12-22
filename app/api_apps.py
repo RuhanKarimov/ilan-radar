@@ -31,8 +31,11 @@ def _as_mail(row: dict) -> dict:
 
 
 def _apply_mail_row(c, app: dict, row: dict) -> None:
-    """The user confirmed this mail. Closed applications may be reopened; open ones never move back."""
-    moves = row["stage"] in A.CLOSED or app["closed"] or A.is_forward(app["stage"], app["interview_round"], row["stage"], row["round"])
+    """The user confirmed this mail. Newer mail may reopen a closed application; open ones never move back."""
+    if app["closed"]:
+        moves = (row["received_at"] or "") > A.closed_at(c, app["id"])
+    else:
+        moves = row["stage"] in A.CLOSED or A.is_forward(app["stage"], app["interview_round"], row["stage"], row["round"])
     if moves:
         A.set_stage(c, app["id"], row["stage"], row["round"], source="mail", summary_tr=row["summary_tr"] or "", mail=_as_mail(row))
     else:
@@ -103,6 +106,26 @@ def app_create(company: str = Body(...), title: str = Body(...), url: str = Body
         if url and c.execute("SELECT 1 FROM applications WHERE url=?", (url,)).fetchone():
             raise HTTPException(409, "Bu link için zaten bir başvuru var")
         return {"id": A.create_manual(c, company, title, url, category, applied_at)}
+
+
+@router.put("/api/app")
+def app_edit(id: int = Body(...), company: str = Body(...), title: str = Body(...), url: str = Body("")):
+    company, title = company.strip(), title.strip()
+    if not company or not title:
+        raise HTTPException(400, "Şirket ve pozisyon gerekli")
+    with db.db() as c:
+        _app(c, id)
+        c.execute("UPDATE applications SET company=?, title=?, url=? WHERE id=?", (company, title, url.strip(), id))
+        A.adopt_unmatched(c, id, company)
+    return {"ok": True}
+
+
+@router.delete("/api/app")
+def app_delete(id: int):
+    with db.db() as c:
+        _app(c, id)
+        A.delete(c, id)
+    return {"ok": True}
 
 
 @router.post("/api/app/stage")

@@ -1,7 +1,6 @@
 """HTTP routes for the Gmail connection. The app password goes in and never comes back out."""
 from fastapi import APIRouter, Body, HTTPException
 
-from . import db
 from .config import delete_mail_secret, load_mail_secret, load_settings, save_mail_secret, save_settings
 from .mail import reader
 from .mail.runner import MAIL_STATE
@@ -20,11 +19,7 @@ def mail_secret(email: str = Body(...), app_password: str = Body(...)):
     email, app_password = email.strip(), "".join(app_password.split())
     if "@" not in email or not app_password:
         raise HTTPException(400, "E-posta adresi ve uygulama şifresi gerekli")
-    old = load_mail_secret()
     save_mail_secret(email, app_password)
-    if old and old["email"].lower() != email.lower():
-        with db.db() as c:
-            c.execute("DELETE FROM mail_state")  # the cursor belongs to the previous mailbox
     settings = load_settings()
     settings["mail"]["enabled"] = True
     save_settings(settings)

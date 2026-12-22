@@ -77,7 +77,6 @@ def test_confidence_bands():
 def test_unknown_id_unmatched():
     assert act(res(application_id=77)) == "unmatched"
     assert act(res(application_id=None)) == "unmatched"
-    assert act(res(application_id=None, confidence=10)) == "ignore"
 
 
 def test_not_update_ignored():
@@ -108,3 +107,15 @@ def test_chat_json_holds_gpu_lock(monkeypatch):
 def test_mail_older_than_application_suggest():
     assert act(res(), mail(date="2026-11-30T10:00:00+00:00")) == "suggest"
     assert act(res(), mail(date="2026-12-01T00:10:00+00:00")) == "auto"
+
+
+def test_uncertain_results_reach_the_user():
+    assert act(res(application_id=None, confidence=10)) == "unmatched"
+    at_interview = [{**BOSCH, "stage": "interview", "interview_round": 1}]
+    assert act(res(stage="received", confidence=50), apps=at_interview) == "suggest"
+
+
+@pytest.mark.parametrize("subject", ["Başvurunu aldık", "Maalesef olumlu dönüş yapamıyoruz", "Unfortunately we decided", "Your assessment",
+                                     "Application for Engineer", "Başvuru hakkında"])
+def test_prefilter_keeps_plain_recruiting_subjects(subject):
+    assert K.prefilter(mail(from_name="X", from_addr="a@x.com", subject=subject, text=""), [])

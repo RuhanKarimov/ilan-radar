@@ -102,3 +102,14 @@ def test_new_application_adopts_earlier_unmatched_mail(conn):
     ("İş Bankası", "iş bankası başvurunuz", True), ("EY", "they replied", False), ("EY", "EY Careers", True), ("", "x", False), (None, "x", False)])
 def test_company_in(company, text, ok):
     assert A.company_in(company, text) is ok
+
+
+@pytest.mark.parametrize("legal,text", [("Bosch Sanayi ve Ticaret A.Ş.", "Bosch İK"), ("Siemens San. ve Tic. A.Ş.", "Siemens"), ("ZF Lastik Ltd. Şti.", "ZF Lastik")])
+def test_turkish_legal_names(legal, text):
+    assert A.company_in(legal, text)
+
+
+def test_undo_keeps_application_with_notes(conn):
+    i = A.create_from_job(conn, insert_job(conn))
+    conn.execute("UPDATE applications SET notes='ara'")
+    assert not A.delete_if_untouched(conn, i)
