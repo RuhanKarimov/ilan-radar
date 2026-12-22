@@ -96,6 +96,8 @@ def decide(res: dict, mail: dict, apps: list[dict]) -> dict:
         return out("unmatched")
     if stage in CLOSED or app["closed"]:
         return out("suggest")
+    if mail["date"][:10] < app["applied_at"][:10]:
+        return out("suggest")  # probably about an earlier application to the same company
     hay = _haystack(mail)
     if not company_in(app["company"], hay) and not _from_ats(mail):
         return out("suggest")

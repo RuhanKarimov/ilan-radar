@@ -120,3 +120,9 @@ def test_stage_and_notes_validation(client):
     assert client.post("/api/app/stage", json={"id": 999, "stage": "offer"}).status_code == 404
     client.post("/api/app/notes", json={"id": i, "notes": "ara"})
     assert client.get(f"/api/app?id={i}").json()["notes"] == "ara"
+
+
+def test_manual_add_with_date(client):
+    r = client.post("/api/app", json={"company": "B", "title": "D", "applied_at": "2026-12-01"})
+    assert client.get(f"/api/app?id={r.json()['id']}").json()["applied_at"].startswith("2026-12-01")
+    assert client.post("/api/app", json={"company": "B", "title": "D", "applied_at": "dün"}).status_code == 400

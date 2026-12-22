@@ -80,8 +80,8 @@ def create_from_job(c: sqlite3.Connection, job_id: str, applied_at: str | None =
     return app_id
 
 
-def create_manual(c, company: str, title: str, url: str, category: str = "job") -> int:
-    return _create(c, None, company, title, url, category, now_iso())
+def create_manual(c, company: str, title: str, url: str, category: str = "job", applied_at: str | None = None) -> int:
+    return _create(c, None, company, title, url, category, applied_at or now_iso())
 
 
 def _event(c, app_id, stage, round_, source, summary_tr, mail) -> str:

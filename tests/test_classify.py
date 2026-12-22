@@ -103,3 +103,8 @@ def test_chat_json_holds_gpu_lock(monkeypatch):
     monkeypatch.setattr(llm.httpx, "post", lambda *a, **k: held.append(llm.GPU_LOCK.locked()) or R())
     llm.chat_json({"llm": {"model": "m", "base_url": "x"}}, "", "", {})
     assert held == [True] and not llm.GPU_LOCK.locked()
+
+
+def test_mail_older_than_application_suggest():
+    assert act(res(), mail(date="2026-11-30T10:00:00+00:00")) == "suggest"
+    assert act(res(), mail(date="2026-12-01T00:10:00+00:00")) == "auto"

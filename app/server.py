@@ -21,9 +21,11 @@ from fastapi.staticfiles import StaticFiles
 
 from . import applications, db
 from .api_apps import router as apps_router
+from .api_mail import router as mail_router
 from .config import CV_DIR, WEB_DIR, load_profile, load_settings, reset_settings, save_settings
 from .cv import builder, render
 from .llm import available
+from .mail.runner import MAIL_STATE, mail_loop
 from .scan import STATE, run_scan
 from .scoring import score_pending
 
@@ -31,6 +33,7 @@ log = logging.getLogger("server")
 app = FastAPI(title="İlan Radar")
 db.init_db()
 app.include_router(apps_router)
+app.include_router(mail_router)
 
 LIST_FIELDS = ("id", "source", "title", "company", "location", "work_mode", "category", "posted_at", "found_at",
                "score", "tags", "status", "excluded", "exclude_reason", "llm_done")
@@ -226,7 +229,8 @@ def status():
     return {"scan": {k: STATE[k] for k in ("running", "phase", "message", "found", "new", "scored")},
             "log": STATE["log"][-30:], "last_scan": dict(last) if last else None,
             "next_scan_hours": s["scan"]["interval_hours"], "llm_ok": available(s), "model": s["llm"]["model"],
-            "unscored": pending, "apps_unread": unread}
+            "unscored": pending, "apps_unread": unread,
+            "mail": {"enabled": s["mail"]["enabled"], **MAIL_STATE}}
 
 
 # ---------------------------------------------------------------- scheduler
@@ -255,6 +259,7 @@ app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
 
 def main():
     threading.Thread(target=_scheduler, daemon=True).start()
+    threading.Thread(target=mail_loop, daemon=True).start()
     uvicorn.run(app, host="127.0.0.1", port=8765, log_level="warning")
 
 

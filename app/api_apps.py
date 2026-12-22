@@ -68,7 +68,7 @@ def unmatched_add(msgid: str = Body(..., embed=True)):
     with db.db() as c:
         row = _mail_row(c, msgid, "unmatched")
         company = row["company"] or (row["mail_from"] or "").split("<")[0].strip() or "Bilinmeyen şirket"
-        app_id = A.create_manual(c, company, row["title"] or row["mail_subject"] or "(pozisyon belirtilmemiş)", "")
+        app_id = A.create_manual(c, company, row["title"] or row["mail_subject"] or "(pozisyon belirtilmemiş)", "", applied_at=row["received_at"])
         _apply_mail_row(c, A.get(c, app_id), row)
     return {"id": app_id}
 
@@ -87,16 +87,22 @@ def app_detail(id: int):
 
 
 @router.post("/api/app")
-def app_create(company: str = Body(...), title: str = Body(...), url: str = Body(""), category: str = Body("job")):
+def app_create(company: str = Body(...), title: str = Body(...), url: str = Body(""), category: str = Body("job"),
+               applied_at: str | None = Body(None)):
     company, title, url = company.strip(), title.strip(), url.strip()
     if not company or not title:
         raise HTTPException(400, "Şirket ve pozisyon gerekli")
     if category not in ("job", "internship", "scholarship"):
         raise HTTPException(400, "Geçersiz kategori")
+    if applied_at:
+        try:
+            applied_at = datetime.strptime(applied_at, "%Y-%m-%d").replace(tzinfo=timezone.utc).isoformat()
+        except ValueError:
+            raise HTTPException(400, "Geçersiz tarih")
     with db.db() as c:
         if url and c.execute("SELECT 1 FROM applications WHERE url=?", (url,)).fetchone():
             raise HTTPException(409, "Bu link için zaten bir başvuru var")
-        return {"id": A.create_manual(c, company, title, url, category)}
+        return {"id": A.create_manual(c, company, title, url, category, applied_at)}
 
 
 @router.post("/api/app/stage")

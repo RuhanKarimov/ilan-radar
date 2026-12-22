@@ -59,3 +59,20 @@ def load_profile() -> dict:
     if not PROFILE_PATH.exists():
         raise FileNotFoundError(f"{PROFILE_PATH} not found: copy data/profile.example.json to data/profile.json and fill it with facts from your CV.")
     return json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
+
+
+# ---------------------------------------------------------------- Gmail app password (git-ignored, never sent to the browser)
+def load_mail_secret() -> dict | None:
+    if not MAIL_SECRET_PATH.exists():
+        return None
+    return json.loads(MAIL_SECRET_PATH.read_text(encoding="utf-8"))
+
+
+def save_mail_secret(email: str, app_password: str) -> None:
+    tmp = MAIL_SECRET_PATH.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"email": email, "app_password": app_password}), encoding="utf-8")
+    tmp.replace(MAIL_SECRET_PATH)
+
+
+def delete_mail_secret() -> None:
+    MAIL_SECRET_PATH.unlink(missing_ok=True)
